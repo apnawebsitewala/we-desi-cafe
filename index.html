@@ -308,7 +308,7 @@ button:active{transform:scale(.96)}
   <div class="field"><label>Mobile Number</label><input id="custPhone" type="tel" placeholder="98765 43210" autocomplete="off"></div>
   <div class="field" id="otpField" style="display:none"><label>OTP Daalo (Mobile Par Aaya Hoga)</label><input id="custOtp" type="text" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" style="text-align:center;font-size:22px;letter-spacing:.5em"></div>
   <button class="bigbtn" id="placeOrderBtn" style="margin-top:18px">Order Place Karo — Kitchen Mein Jaa Raha Hai</button>
-  <p class="snote">Number sirf stamp card aur offers ke liye save hoga.<br>Yahi number cafe ko repeat customer banata hai.</p>
+  <p class="snote">Number sirf stamp card aur offers ke liye save hoga.<br>Yahi number cafe ko repeat customer banata hai.<br>Order se pehle location check hoga — aap cafe ke andar hone chahiye.</p>
 </div>
 <div class="toast" id="toast"><span class="tick">✓</span><span id="toastText"></span></div>
 
@@ -336,6 +336,9 @@ function tbl(){return TABLE<10?'0'+TABLE:''+TABLE}
 var TOKENS={1:'k7x2p',2:'m9q4z',3:'r3t8w',4:'v5n1s',5:'b6y0d',6:'h2j7f',7:'p4k9x',8:'s8m3q',9:'t1v6b',10:'w5z2n',11:'x9r4t',12:'d3f8y',13:'g6h1k',14:'j0m5s',15:'q7w2p'};
 var _tkn='';try{_tkn=new URLSearchParams(location.search).get('tkn')||''}catch(e){}
 var _ok=(TOKENS[TABLE]===_tkn);
+var CAFE_LAT=19.573806,CAFE_LNG=81.668926,CAFE_RADIUS_M=750;
+var DEMO_MODE=false;try{DEMO_MODE=new URLSearchParams(location.search).get('demo')==='1'}catch(e){}
+function distM(lat,lng){var R=6371000,dLa=(lat-CAFE_LAT)*Math.PI/180,dLo=(lng-CAFE_LNG)*Math.PI/180,a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(CAFE_LAT*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(a)))}
 var liveOrders=[
  {name:'Ananya Gupta',init:'AG',sub:'Crispy Corn · Table 02',amt:280,tag:'2 MIN AGO',cls:'a3'},
  {name:'Vihaan Patel',init:'VP',sub:'2× Cappuccino · Table 05',amt:480,tag:'6 MIN AGO',cls:'a2'},
@@ -441,7 +444,7 @@ $('reviewBtn').addEventListener('click',function(){
 });
 function openSheet(){
  if(cartQty()===0)return;
- otpStep=false;var _of=$('otpField');if(_of)_of.style.display='none';var _co=$('custOtp');if(_co)_co.value='';$('placeOrderBtn').textContent='Order Place Karo — Kitchen Mein Jaa Raha Hai';
+ otpStep=false;locChecked=false;var _of=$('otpField');if(_of)_of.style.display='none';var _co=$('custOtp');if(_co)_co.value='';$('placeOrderBtn').textContent='Order Place Karo — Kitchen Mein Jaa Raha Hai';
  var html='';
  for(var id in cart){var m=menuById(id);html+='<div class="sline"><div>'+m.name+' <span class="q">× '+cart[id]+'</span></div><b>'+inr(m.price*cart[id])+'</b></div>'}
  $('sheetItems').innerHTML=html;
@@ -453,7 +456,7 @@ function closeSheet(){$('sheetOverlay').className='overlay';$('orderSheet').clas
 $('cartBar').addEventListener('click',openSheet);
 $('sheetOverlay').addEventListener('click',closeSheet);
 $('sheetClose').addEventListener('click',closeSheet);
-var otpStep=false;
+var otpStep=false,locChecked=false;
 $('placeOrderBtn').addEventListener('click',function(){
  var name=$('custName').value.trim()||'Aarav Mehta';
  var phone=$('custPhone').value.trim();
@@ -468,6 +471,16 @@ $('placeOrderBtn').addEventListener('click',function(){
  }
  var otpVal=$('custOtp').value.replace(/\D/g,'');
  if(otpVal.length!==4){toast('4 number ka OTP daalo.');return}
+ if(!DEMO_MODE&&!locChecked){
+   if(!navigator.geolocation){toast('Is phone me location nahi mil rahi — order sirf cafe ke andar se hoga.');return}
+   $('placeOrderBtn').textContent='Location Check Ho Raha Hai...';
+   navigator.geolocation.getCurrentPosition(function(pos){
+     var dm=distM(pos.coords.latitude,pos.coords.longitude);
+     if(dm<=CAFE_RADIUS_M){locChecked=true;$('placeOrderBtn').textContent='OTP Verify Karke Order Place Karo';toast('Location confirm ho gayi — aap cafe me hain.');$('placeOrderBtn').click();}
+     else{$('placeOrderBtn').textContent='OTP Verify Karke Order Place Karo';toast('Aap cafe se door hain ('+Math.round(dm)+' meter). Order sirf cafe ke andar se hoga.');}
+   },function(err){$('placeOrderBtn').textContent='OTP Verify Karke Order Place Karo';toast('Location permission chahiye — bina iske order place nahi hoga. Browser me location ON karo.');},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+   return;
+ }
  var total=cartSum(),parts=[];
  for(var id in cart){var m=menuById(id);parts.push((cart[id]>1?cart[id]+'× ':'')+m.name)}
  var summary=parts.join(', ');
