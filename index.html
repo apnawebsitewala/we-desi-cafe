@@ -306,6 +306,7 @@ button:active{transform:scale(.96)}
   <div class="trow"><span>Total</span><span id="sheetTotal">₹0</span></div>
   <div class="field"><label>Your Name</label><input id="custName" type="text" placeholder="e.g. Aarav Mehta" autocomplete="off"></div>
   <div class="field"><label>Mobile Number</label><input id="custPhone" type="tel" placeholder="98765 43210" autocomplete="off"></div>
+  <div class="field" id="otpField" style="display:none"><label>OTP Daalo (Mobile Par Aaya Hoga)</label><input id="custOtp" type="text" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" style="text-align:center;font-size:22px;letter-spacing:.5em"></div>
   <button class="bigbtn" id="placeOrderBtn" style="margin-top:18px">Order Place Karo — Kitchen Mein Jaa Raha Hai</button>
   <p class="snote">Number sirf stamp card aur offers ke liye save hoga.<br>Yahi number cafe ko repeat customer banata hai.</p>
 </div>
@@ -440,6 +441,7 @@ $('reviewBtn').addEventListener('click',function(){
 });
 function openSheet(){
  if(cartQty()===0)return;
+ otpStep=false;var _of=$('otpField');if(_of)_of.style.display='none';var _co=$('custOtp');if(_co)_co.value='';$('placeOrderBtn').textContent='Order Place Karo — Kitchen Mein Jaa Raha Hai';
  var html='';
  for(var id in cart){var m=menuById(id);html+='<div class="sline"><div>'+m.name+' <span class="q">× '+cart[id]+'</span></div><b>'+inr(m.price*cart[id])+'</b></div>'}
  $('sheetItems').innerHTML=html;
@@ -451,10 +453,21 @@ function closeSheet(){$('sheetOverlay').className='overlay';$('orderSheet').clas
 $('cartBar').addEventListener('click',openSheet);
 $('sheetOverlay').addEventListener('click',closeSheet);
 $('sheetClose').addEventListener('click',closeSheet);
+var otpStep=false;
 $('placeOrderBtn').addEventListener('click',function(){
  var name=$('custName').value.trim()||'Aarav Mehta';
  var phone=$('custPhone').value.trim();
- if(phone&&phone.replace(/\D/g,'').length<10){toast('Sahi mobile number daalo — stamp card isi par banega.');return}
+ if(!otpStep){
+   if(phone.replace(/\D/g,'').length<10){toast('Sahi mobile number daalo — usi par OTP aayega, stamp card bhi usi se banega.');return}
+   otpStep=true;
+   $('otpField').style.display='block';
+   $('placeOrderBtn').textContent='OTP Verify Karke Order Place Karo';
+   toast('OTP bhej diya gaya (demo) — koi bhi 4 number daal do.');
+   var _o=$('custOtp');if(_o)_o.focus();
+   return;
+ }
+ var otpVal=$('custOtp').value.replace(/\D/g,'');
+ if(otpVal.length!==4){toast('4 number ka OTP daalo.');return}
  var total=cartSum(),parts=[];
  for(var id in cart){var m=menuById(id);parts.push((cart[id]>1?cart[id]+'× ':'')+m.name)}
  var summary=parts.join(', ');
